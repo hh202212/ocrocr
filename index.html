@@ -2,102 +2,129 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <title>平安人寿会务排座 - 礼仪极致适配版</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>平安人寿会务排座 - 4K旗舰适配版</title>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
     <style>
-        :root { --pa-red: #ea0029; --pa-gold: #d4af37; }
-        body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: #333; margin: 0; padding: 0; }
+        :root { --pa-red: #ea0029; --pa-gold: #d4af37; --pa-highlight: #ff9900; }
+        body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: #333; margin: 0; padding: 0; touch-action: manipulation; }
         
-        /* 控制面板样式 */
+        /* 管理员控制面板 - 移动端自适应 */
         .controls { 
             width: 100%; background: #fff; padding: 15px 20px; box-sizing: border-box;
-            display: flex; flex-wrap: wrap; gap: 10px; border-bottom: 2px solid var(--pa-red);
+            display: flex; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid var(--pa-red);
             position: sticky; top: 0; z-index: 2000; box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            align-items: flex-end;
         }
-        .input-group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 120px; }
+        .input-group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 140px; }
         label { font-size: 11px; font-weight: bold; color: #666; }
-        input { padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
+        input { padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; width: 100%; box-sizing: border-box; }
         
-        .btn-group { width: 100%; display: flex; gap: 8px; margin-top: 10px; }
-        .btn { padding: 10px; cursor: pointer; border: none; border-radius: 4px; font-weight: bold; flex: 1; transition: 0.2s; }
+        .btn-group { width: 100%; display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+        .btn { padding: 12px 15px; cursor: pointer; border: none; border-radius: 4px; font-weight: bold; flex: 1; transition: 0.2s; min-width: 140px; font-size: 13px; text-align: center; display: inline-block; text-decoration: none; line-height: 1.2; }
         .btn-black { background: #333; color: white; }
         .btn-red { background: var(--pa-red); color: white; }
         .btn-green { background: #28a745; color: white; }
+        .btn-gold { background: var(--pa-gold); color: white; }
         .btn-toggle { background: #555; color: white; }
-        .btn-toggle.active { background: #f39c12; box-shadow: inset 0 2px 5px rgba(0,0,0,0.3); }
+        .btn-toggle.active { background: #f39c12; }
 
-        /* 画布区域容器 */
-        #canvasWrapper { padding: 40px; display: flex; justify-content: center; background: #444; min-height: 100vh; }
-        #exportArea { background: white; position: relative; width: 1250px; padding-bottom: 80px; display: flex; flex-direction: column; align-items: center; }
-        
-        .stage-box { background: #1a1a1a !important; color: #fff !important; width: 90%; padding: 30px; text-align: center; border-radius: 8px; border-bottom: 6px solid var(--pa-red); margin: 40px 0; z-index: 100; }
-        #activityDisplay { font-size: 32px; font-weight: bold; margin-bottom: 5px; letter-spacing: 2px; }
+        /* 客户扫码查询专用视图 */
+        #guestView { 
+            display: none; flex-direction: column; align-items: center; 
+            padding: 40px 20px; min-height: 100vh; background: #fff; text-align: center; box-sizing: border-box;
+        }
+        .guest-logo { width: 80px; height: 80px; background: var(--pa-red); border-radius: 50%; color: #fff; font-size: 40px; line-height: 80px; margin-bottom: 20px; font-weight: bold; }
+        .guest-input { width: 100%; max-width: 100%; padding: 16px; font-size: 18px; border: 2px solid var(--pa-gold); border-radius: 30px; text-align: center; outline: none; -webkit-appearance: none; }
+        #resultCard { display: none; margin-top: 30px; padding: 30px; background: #fff; border-radius: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); width: 100%; box-sizing: border-box; border: 1px solid #eee; }
+        .res-seat { font-size: 48px; font-weight: bold; color: var(--pa-red); margin: 20px 0; }
 
-        /* 缩放层 */
+        /* 气泡通知 */
+        #toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(40,167,69,0.95); color: white; padding: 12px 25px; border-radius: 30px; z-index: 3000; display: none; font-size: 14px; }
+
+        /* 画布渲染区域 */
+        #canvasWrapper { padding: 20px; display: flex; justify-content: center; background: #444; min-height: 100vh; overflow: auto; }
+        #exportArea { background: white; position: relative; width: 1300px; padding-bottom: 100px; display: flex; flex-direction: column; align-items: center; }
+        .stage-box { background: #1a1a1a !important; color: #fff !important; width: 95%; padding: 30px; text-align: center; border-radius: 8px; border-bottom: 6px solid var(--pa-red); margin: 40px 0; z-index: 100; }
+        #activityDisplay { font-size: 32px; font-weight: bold; margin-bottom: 5px; }
+
         #scalingLayer { position: relative; transform-origin: 0 0; width: 100%; }
         #layoutCanvas { position: relative; margin: 0; }
 
-        /* 桌子样式 */
+        /* 桌子席位样式 */
         .table-item { position: absolute; width: 220px; height: 220px; }
-        .table-surface { 
-            width: 80px; height: 80px; background: #fff; border: 4px solid var(--pa-gold); 
-            border-radius: 50%; position: absolute; top: 70px; left: 70px; 
-            display: flex; flex-direction: column; align-items: center; justify-content: center; 
-            z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-        }
-        .can-drag .table-surface { cursor: move; background: #fff9e6; border-style: dotted; }
+        .table-surface { width: 80px; height: 80px; background: #fff; border: 4px solid var(--pa-gold); border-radius: 50%; position: absolute; top: 70px; left: 70px; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .can-drag .table-surface { cursor: move; border-style: dashed; }
         .table-id { font-size: 26px; font-weight: bold; color: var(--pa-gold); }
         .table-count { font-size: 11px; color: #999; }
 
-        /* 姓名排版逻辑 */
-        .seat-tag { 
-            position: absolute; width: 56px; height: 38px; background: #fff; 
-            border: 1px solid #ddd; border-radius: 4px; display: flex; 
-            flex-direction: column; align-items: center; justify-content: center; 
-            font-size: 12px; line-height: 1.1; box-shadow: 0 2px 5px rgba(0,0,0,0.08);
-        }
-        .name-box { display: flex; flex-direction: column; align-items: center; width: 100%; }
+        .seat-tag { position: absolute; width: 58px; height: 40px; background: #fff; border: 1px solid #ddd; border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; line-height: 1.1; box-shadow: 0 2px 5px rgba(0,0,0,0.08); transition: all 0.2s; }
+        .highlight-seat { border: 3px solid var(--pa-highlight) !important; box-shadow: 0 0 20px var(--pa-highlight) !important; z-index: 1000 !important; transform: scale(1.5) !important; background: #fffdf0 !important; }
+
+        .name-box { display: flex; flex-direction: column; align-items: center; width: 100%; outline: none; }
         .name-2 { font-size: 14px; font-weight: bold; letter-spacing: 2px; } 
         .name-top { font-size: 13px; font-weight: bold; } 
         .name-bottom { font-size: 11px; color: #333; } 
         
-        .seat-delete { 
-            position: absolute; top: -8px; right: -8px; width: 18px; height: 18px; 
-            background: #ff4d4f; color: white; border-radius: 50%; font-size: 12px; 
-            line-height: 18px; text-align: center; cursor: pointer; display: none; border: 1px solid #fff;
-        }
+        .seat-delete { position: absolute; top: -10px; right: -10px; width: 20px; height: 20px; background: #ff4d4f; color: white; border-radius: 50%; font-size: 14px; line-height: 20px; text-align: center; cursor: pointer; display: none; border: 2px solid #fff; z-index: 60; }
         .seat-tag:hover .seat-delete { display: block; }
-        .is-leader { border-left: 5px solid var(--pa-red); background: #fffafb; }
-        
-        @media print { .controls { display: none !important; } }
+        .is-leader { border-left: 4px solid var(--pa-red); background: #fffafb; }
+
+        @media (max-width: 600px) {
+            #exportArea { width: 1000px; } /* 手机预览时允许横向滚动查看全图 */
+            .stage-box { padding: 15px; }
+            #activityDisplay { font-size: 24px; }
+        }
+
+        @media print { .controls, #guestView, #toast { display: none !important; } }
     </style>
 </head>
 <body>
 
-<div class="controls">
-    <div class="input-group" style="min-width: 200px;"><label>活动名称</label><input type="text" id="activityInput" placeholder="输入名称显示在舞台" oninput="updateTitle(this.value)"></div>
-    <div class="input-group"><label>阵型(行x列)</label><div style="display:flex;gap:4px;"><input type="number" id="rows" value="3" style="width:50px"><input type="number" id="cols" value="6" style="width:50px"></div></div>
-    <div class="input-group"><label>桌间距(参考)</label><input type="number" id="spacing" value="260"></div>
-    <div class="input-group"><label>每桌人数</label><input type="number" id="seatPerTable" value="10"></div>
-    <div class="input-group" style="min-width: 180px;"><label>导入名单</label><input type="file" id="excelFile" accept=".xlsx, .xls" onchange="handleFile(this)"></div>
-    <div class="btn-group">
-        <button class="btn btn-green" onclick="downloadTemplate()">下载模板</button>
-        <button class="btn btn-black" onclick="initLayout()">生成初始布局</button>
-        <button id="dragToggleBtn" class="btn btn-toggle" onclick="toggleDragMode()">自由挪桌: 关</button>
-        <button class="btn btn-red" onclick="exportImage()">导出高清排座图</button>
+<div id="toast">已同步数据，并复制查询链接</div>
+
+<div id="adminPanel">
+    <div class="controls">
+        <div class="input-group" style="flex: 2;"><label>活动名称</label><input type="text" id="activityInput" placeholder="输入后显示在舞台" oninput="updateTitle(this.value)"></div>
+        <div class="input-group" style="max-width: 90px;"><label>行x列</label><div style="display:flex;gap:2px;"><input type="number" id="rows" value="3"><input type="number" id="cols" value="6"></div></div>
+        <div class="input-group" style="max-width: 70px;"><label>人数/桌</label><input type="number" id="seatPerTable" value="10"></div>
+        <div class="input-group" style="flex: 1.5;"><label>上传名单</label><input type="file" id="excelFile" accept=".xlsx, .xls" onchange="handleFile(this)"></div>
+        <div class="input-group" style="flex: 2;"><label>🔍 快速定位</label><input type="text" id="guestSearch" placeholder="输入姓名，座位橙色高亮" oninput="searchGuest(this.value)"></div>
+        
+        <div class="btn-group">
+            <button class="btn btn-green" onclick="downloadTemplate()">下载带图例模板</button>
+            <button class="btn btn-black" onclick="initLayout()">生成高清排座</button>
+            <button id="dragToggleBtn" class="btn btn-toggle" onclick="toggleDragMode()">挪桌模式: 关</button>
+            <button class="btn btn-gold" onclick="exportModifiedExcel()">导出最新Excel</button>
+            <button class="btn btn-red" onclick="exportImage()">导出4K高清图</button>
+            <button class="btn btn-black" onclick="generateGuestLink()">🔗 扫码查询链接</button>
+        </div>
+    </div>
+
+    <div id="canvasWrapper">
+        <div id="exportArea">
+            <div class="stage-box">
+                <div id="activityDisplay">平安人寿会务排座</div>
+                <div style="font-size: 16px; color: #888; letter-spacing: 5px;">舞台 / LED 大屏幕</div>
+            </div>
+            <div id="scalingLayer">
+                <div id="layoutCanvas"></div>
+            </div>
+        </div>
     </div>
 </div>
 
-<div id="canvasWrapper">
-    <div id="exportArea">
-        <div class="stage-box">
-            <div id="activityDisplay">平安人寿会务排座</div>
-            <div style="font-size: 16px; color: #888; letter-spacing: 5px;">舞台 / LED 大屏幕</div>
-        </div>
-        <div id="scalingLayer">
-            <div id="layoutCanvas"></div>
-        </div>
+<div id="guestView">
+    <div class="guest-logo">平</div>
+    <h2 style="color:#333; margin-bottom: 30px;">平安人寿会务查询</h2>
+    <input type="text" class="guest-input" placeholder="请输入您的姓名" oninput="guestQuery(this.value)">
+    <div id="resultCard">
+        <div id="resName" style="font-size: 26px; font-weight: bold;">--</div>
+        <div style="color: #666; margin-top: 10px;">您的位置是</div>
+        <div class="res-seat" id="resSeat">--</div>
+        <div id="resDetail" style="color: #999; margin-bottom: 20px;">--</div>
+        <button class="btn btn-black" style="width:100%; border-radius:30px; padding: 15px;" onclick="showOnMap()">🗺 查看地图定位</button>
     </div>
 </div>
 
@@ -108,127 +135,113 @@
     let dragTarget = null;
     let startX, startY, initialX, initialY;
 
-    function updateTitle(val) { document.getElementById('activityDisplay').innerText = val || "平安人寿会务排座"; }
+    // 自动检测视图
+    window.onload = function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('view') === 'guest') {
+            document.getElementById('adminPanel').style.display = 'none';
+            document.getElementById('guestView').style.display = 'flex';
+            document.body.style.background = '#fff';
+            const saved = localStorage.getItem('meeting_data');
+            if(saved) { globalData = JSON.parse(saved); initLayout(true); }
+        }
+    };
 
-    // 数字避讳：带4转A
-    function formatTableNo(num) {
-        let str = num.toString();
-        return str.includes('4') ? (num - 1) + "A" : num;
+    function generateGuestLink() {
+        localStorage.setItem('meeting_data', JSON.stringify(Object.values(tableStates).flat().filter(p => p.姓名)));
+        const guestUrl = window.location.href.split('?')[0] + "?view=guest";
+        navigator.clipboard.writeText(guestUrl).then(() => {
+            const toast = document.getElementById('toast');
+            toast.style.display = 'block';
+            setTimeout(() => { toast.style.display = 'none'; }, 3000);
+        }).catch(() => { prompt("由于浏览器限制，请手动复制以下链接：", guestUrl); });
     }
 
-    // 自由挪桌切换
+    function updateTitle(val) { document.getElementById('activityDisplay').innerText = val || "平安人寿会务排座"; }
+
+    function formatTableNo(num) {
+        let str = num.toString();
+        return str.includes('4') ? (num - 1) + "A" : num; // 数字避讳
+    }
+
+    function getCenterLayoutOrder(cols) {
+        let left = []; let right = [];
+        for (let i = 2; i <= cols; i++) {
+            if (i % 2 !== 0) left.push(i); else right.push(i);
+        }
+        left.sort((a, b) => b - a); right.sort((a, b) => a - b);
+        return [...left, 1, ...right]; // 1号居中，奇左偶右
+    }
+
     function toggleDragMode() {
         isDragMode = !isDragMode;
         const btn = document.getElementById('dragToggleBtn');
         const canvas = document.getElementById('layoutCanvas');
         if (isDragMode) {
-            btn.innerText = "自由挪桌: 开 (可按住圆心移动)";
-            btn.classList.add('active');
-            canvas.classList.add('can-drag');
+            btn.innerText = "挪桌模式: 开"; btn.classList.add('active'); canvas.classList.add('can-drag');
         } else {
-            btn.innerText = "自由挪桌: 关 (点击座位删除)";
-            btn.classList.remove('active');
-            canvas.classList.remove('can-drag');
-            applySmartCentering();
+            btn.innerText = "挪桌模式: 关"; btn.classList.remove('active'); canvas.classList.remove('can-drag');
+            applyPerfectCentering();
         }
     }
 
-    // 核心优化：满足“1号居中，奇数在左，偶数在右”的递增规律
-    function getCenterLayoutOrder(cols) {
-        let left = [];  // 存放 3, 5, 7...
-        let right = []; // 存放 2, 4, 6...
-        
-        for (let i = 2; i <= cols; i++) {
-            if (i % 2 !== 0) {
-                left.push(i);  // 奇数往左排
-            } else {
-                right.push(i); // 偶数往右排
-            }
-        }
-        // 左侧按降序排列，例如 [5, 3]
-        left.sort((a, b) => b - a);
-        // 右侧按升序排列，例如 [2, 4, 6]
-        right.sort((a, b) => a - b);
-        
-        return [...left, 1, ...right];
-    }
-
-    // 极致视觉居中算法
-    function applySmartCentering() {
+    function applyPerfectCentering() {
         const area = document.getElementById('exportArea');
         const layer = document.getElementById('scalingLayer');
         const canvas = document.getElementById('layoutCanvas');
-        
         layer.style.transform = 'scale(1)';
-        layer.style.left = '0px';
-
         const tables = document.querySelectorAll('.table-item');
         if (tables.length === 0) return;
-
         let minL = Infinity, maxR = -Infinity, maxB = -Infinity;
         tables.forEach(t => {
             const l = parseFloat(t.style.left);
-            const r = l + 250; 
-            const b = parseFloat(t.style.top) + 250;
-            if (l < minL) minL = l;
-            if (r > maxR) maxR = r;
-            if (b > maxB) maxB = b;
+            const r = l + 260; const b = parseFloat(t.style.top) + 260;
+            if (l < minL) minL = l; if (r > maxR) maxR = r; if (b > maxB) maxB = b;
         });
-
-        const actualContentWidth = maxR - minL;
-        const availableW = area.clientWidth - 80;
-        const finalScale = Math.min(availableW / actualContentWidth, 1.3);
-        
-        // 修正居中偏移：(总宽 - 缩放后内容的物理跨度)/2 - 缩放后的起始位移
-        const visualOffset = (area.clientWidth - (actualContentWidth * finalScale)) / 2 - (minL * finalScale);
-
-        layer.style.transform = `scale(${finalScale})`;
-        layer.style.left = `${visualOffset}px`;
-        area.style.height = (maxB * finalScale + 450) + 'px';
-        canvas.style.width = maxR + 'px';
-        canvas.style.height = maxB + 'px';
+        const contentWidth = maxR - minL;
+        const scale = Math.min((area.clientWidth - 100) / contentWidth, 1.3);
+        const offsetLeft = (area.clientWidth - (contentWidth * scale)) / 2 - (minL * scale);
+        layer.style.transform = `scale(${scale})`;
+        layer.style.left = `${offsetLeft}px`;
+        area.style.height = (maxB * scale + 500) + 'px';
+        canvas.style.width = maxR + 'px'; canvas.style.height = maxB + 'px';
     }
 
-    function initLayout() {
-        const canvas = document.getElementById('layoutCanvas');
-        const rows = parseInt(document.getElementById('rows').value) || 1;
-        const cols = parseInt(document.getElementById('cols').value) || 1;
-        const gap = parseInt(document.getElementById('spacing').value) || 260;
-        const seatCount = parseInt(document.getElementById('seatPerTable').value) || 10;
-        
-        canvas.innerHTML = '';
-        tableStates = {};
-        updateTitle(document.getElementById('activityInput').value);
+    function getFormattedNameHTML(name) {
+        if(!name) return "";
+        const n = name.trim(); // 姓名自适应排版
+        if(n.length <= 2) return `<div class="name-box"><div class="name-2">${n}</div></div>`;
+        if(n.length === 3) return `<div class="name-box"><div class="name-top">${n[0]}</div><div class="name-bottom">${n.substring(1)}</div></div>`;
+        return `<div class="name-box"><div class="name-top">${n.substring(0,2)}</div><div class="name-bottom">${n.substring(2)}</div></div>`;
+    }
 
+    function initLayout(silent = false) {
+        const canvas = document.getElementById('layoutCanvas');
+        const rows = parseInt(document.getElementById('rows').value) || 3;
+        const cols = parseInt(document.getElementById('cols').value) || 6;
+        const seatCount = parseInt(document.getElementById('seatPerTable').value) || 10;
+        canvas.innerHTML = ''; tableStates = {};
         const excelGroups = {};
         if (globalData) globalData.forEach(item => {
             const tid = item["桌号"];
             if (!excelGroups[tid]) excelGroups[tid] = [];
             excelGroups[tid].push(item);
         });
-
         const rowOrder = getCenterLayoutOrder(cols);
-
         for (let r = 0; r < rows; r++) {
             for (let c = 0; c < cols; c++) {
-                // 根据规律找到该位置应显示的桌号
                 const logicalId = rowOrder[c] + (r * cols);
                 let seats = [];
                 const excelSeats = excelGroups[logicalId] || [];
                 excelSeats.sort((a, b) => (a["座位号"] || 99) - (b["座位号"] || 99));
-
-                for(let j=0; j<seatCount; j++) {
-                    seats.push(excelSeats[j] || { 姓名: "", 虚拟: j+1 });
-                }
-                
+                for(let j=0; j<seatCount; j++) { seats.push(excelSeats[j] || { 姓名: "", 虚拟: j+1 }); }
                 tableStates[logicalId] = seats;
                 const tableWrap = renderSingleTable(logicalId);
-                tableWrap.style.left = (c * gap) + 'px';
-                tableWrap.style.top = (r * gap) + 'px';
+                tableWrap.style.left = (c * 260) + 'px'; tableWrap.style.top = (r * 280) + 'px';
                 canvas.appendChild(tableWrap);
             }
         }
-        setTimeout(applySmartCentering, 50);
+        if(!silent) setTimeout(applyPerfectCentering, 50);
     }
 
     function renderSingleTable(logicalId) {
@@ -237,63 +250,65 @@
         let wrap = document.querySelector(`.table-item[data-id="${logicalId}"]`);
         if (!wrap) {
             wrap = document.createElement('div');
-            wrap.className = 'table-item';
-            wrap.setAttribute('data-id', logicalId);
+            wrap.className = 'table-item'; wrap.setAttribute('data-id', logicalId);
             makeDraggable(wrap);
-        } else {
-            wrap.innerHTML = '';
-        }
-
+        } else { wrap.innerHTML = ''; }
         const surface = document.createElement('div');
-        surface.className = 'table-surface';
-        surface.innerHTML = `
-            <span class="table-id">${formatTableNo(logicalId)}</span>
-            <span class="table-count">${count}位</span>
-        `;
+        surface.className = 'table-surface'; // 桌心位统计
+        surface.innerHTML = `<span class="table-id">${formatTableNo(logicalId)}</span><span class="table-count">${count}位</span>`;
         wrap.appendChild(surface);
-
         seats.forEach((person, index) => {
             const seat = document.createElement('div');
             seat.className = 'seat-tag';
-            // 顺时针，1号位在正下方
+            seat.title = `桌号：${formatTableNo(logicalId)} | 座位：${index + 1}`;
             const angle = (Math.PI / 2) + (index * (2 * Math.PI / count));
-            const radius = 88; 
-            seat.style.left = (82 + radius * Math.cos(angle)) + 'px';
-            seat.style.top = (91 + radius * Math.sin(angle)) + 'px';
-
+            seat.style.left = (81 + 90 * Math.cos(angle)) + 'px';
+            seat.style.top = (90 + 90 * Math.sin(angle)) + 'px';
             const delBtn = document.createElement('div');
-            delBtn.className = 'seat-delete';
-            delBtn.innerText = '×';
-            delBtn.onclick = (e) => {
-                e.stopPropagation();
-                if (isDragMode) return;
-                tableStates[logicalId].splice(index, 1);
-                renderSingleTable(logicalId);
-            };
+            delBtn.className = 'seat-delete'; delBtn.innerText = '×';
+            delBtn.onclick = (e) => { e.stopPropagation(); if (isDragMode) return; tableStates[logicalId].splice(index, 1); renderSingleTable(logicalId); };
             seat.appendChild(delBtn);
-
-            if (person.姓名) {
-                const n = person.姓名;
-                let html = "";
-                // 动态姓名换行逻辑
-                if(n.length <= 2) html = `<div class="name-2">${n}</div>`;
-                else if(n.length === 3) html = `<div class="name-top">${n[0]}</div><div class="name-bottom">${n.substring(1)}</div>`;
-                else html = `<div class="name-top">${n.substring(0,2)}</div><div class="name-bottom">${n.substring(2)}</div>`;
-                
-                const box = document.createElement('div');
-                box.className = "name-box";
-                box.innerHTML = html;
-                seat.appendChild(box);
-                if ((person.职位 || "").match(/总经理|经理|主任|部长|总/)) seat.classList.add('is-leader');
-            } else {
-                const empty = document.createElement('span');
-                empty.innerText = person.虚拟 || (index + 1);
-                empty.style.color = "#ddd";
-                seat.appendChild(empty);
-            }
+            const nameEditor = document.createElement('div');
+            nameEditor.className = "name-box"; nameEditor.contentEditable = "true"; nameEditor.spellcheck = false;
+            nameEditor.innerHTML = getFormattedNameHTML(person.姓名);
+            nameEditor.onblur = function() { const n = this.innerText.replace(/\n/g, "").trim(); person.姓名 = n; this.innerHTML = getFormattedNameHTML(n); };
+            if (!person.姓名) nameEditor.innerHTML = `<span style="color:#ddd">${index+1}</span>`;
+            seat.appendChild(nameEditor);
+            if ((person.职位 || "").match(/总经理|经理|主任|部长|总/)) seat.classList.add('is-leader');
             wrap.appendChild(seat);
         });
         return wrap;
+    }
+
+    function searchGuest(keyword) {
+        document.querySelectorAll('.seat-tag').forEach(s => s.classList.remove('highlight-seat'));
+        const cleanKey = keyword.trim(); if(cleanKey.length < 1) return;
+        document.querySelectorAll('.name-box').forEach(box => { // 实时搜索高亮
+            if(box.innerText.replace(/\s/g, "").includes(cleanKey)) { box.closest('.seat-tag').classList.add('highlight-seat'); }
+        });
+    }
+
+    function guestQuery(name) {
+        const clean = name.trim(); const card = document.getElementById('resultCard');
+        if(clean.length < 2) { card.style.display = 'none'; return; }
+        let found = null; let tid = ""; let sidx = 0;
+        Object.keys(tableStates).forEach(id => {
+            tableStates[id].forEach((p, i) => { if(p.姓名 === clean) { found = p; tid = id; sidx = i + 1; } });
+        });
+        if(found) { // 客户查座结果卡片
+            card.style.display = 'block'; document.getElementById('resName').innerText = clean;
+            document.getElementById('resSeat').innerText = formatTableNo(tid) + " 号桌";
+            document.getElementById('resDetail').innerText = "具体位置：席位编号 " + sidx;
+            searchGuest(clean);
+        } else { card.style.display = 'none'; }
+    }
+
+    function showOnMap() {
+        document.getElementById('guestView').style.display = 'none';
+        document.getElementById('adminPanel').style.display = 'block';
+        document.getElementById('adminPanel').querySelector('.controls').style.display = 'none';
+        const target = document.querySelector('.highlight-seat');
+        if(target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     function makeDraggable(el) {
@@ -301,29 +316,23 @@
             if (!isDragMode) return;
             if (e.target.closest('.table-surface')) {
                 dragTarget = el;
-                const scaler = document.getElementById('scalingLayer');
-                const transform = window.getComputedStyle(scaler).transform;
-                const scale = transform === 'none' ? 1 : parseFloat(transform.split('(')[1].split(',')[0]);
+                const scale = parseFloat(document.getElementById('scalingLayer').style.transform.replace(/[^\d.]/g, '')) || 1;
                 startX = e.clientX / scale; startY = e.clientY / scale;
                 initialX = el.offsetLeft; initialY = el.offsetTop;
-                el.style.zIndex = 1000;
             }
         };
     }
     document.onmousemove = function(e) {
         if (dragTarget && isDragMode) {
-            const scaler = document.getElementById('scalingLayer');
-            const transform = window.getComputedStyle(scaler).transform;
-            const scale = transform === 'none' ? 1 : parseFloat(transform.split('(')[1].split(',')[0]);
+            const scale = parseFloat(document.getElementById('scalingLayer').style.transform.replace(/[^\d.]/g, '')) || 1;
             dragTarget.style.left = (initialX + (e.clientX / scale - startX)) + 'px';
             dragTarget.style.top = (initialY + (e.clientY / scale - startY)) + 'px';
         }
     };
-    document.onmouseup = function() { if(dragTarget) { dragTarget.style.zIndex = ""; dragTarget = null; } };
+    document.onmouseup = function() { dragTarget = null; };
 
     function handleFile(input) {
-        const file = input.files[0];
-        const reader = new FileReader();
+        const file = input.files[0]; const reader = new FileReader();
         reader.onload = (e) => {
             const workbook = XLSX.read(new Uint8Array(e.target.result), {type: 'array'});
             globalData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
@@ -332,34 +341,43 @@
         reader.readAsArrayBuffer(file);
     }
 
-    // 导出优化：临时清空阴影，防止黑色脏块
-    function exportImage() {
-        const area = document.getElementById('exportArea');
-        const delBtns = document.querySelectorAll('.seat-delete');
-        const shadowElements = document.querySelectorAll('.table-surface, .seat-tag');
-        const originalShadows = [];
-        shadowElements.forEach((el, i) => {
-            originalShadows[i] = el.style.boxShadow;
-            el.style.boxShadow = 'none';
+    function exportModifiedExcel() {
+        let data = [["姓名", "桌号", "座位号"]];
+        Object.keys(tableStates).forEach(tid => {
+            tableStates[tid].forEach((p, i) => { if(p.姓名) data.push([p.姓名, formatTableNo(tid), i+1]); });
         });
-        delBtns.forEach(b => b.style.display = 'none');
-        html2canvas(area, { scale: 2, useCORS: true, backgroundColor: "#ffffff" }).then(canvas => {
-            const link = document.createElement('a');
-            link.download = `平安会务排座图.png`;
-            link.href = canvas.toDataURL(); link.click();
-            shadowElements.forEach((el, i) => el.style.boxShadow = originalShadows[i]);
-            delBtns.forEach(b => b.style.display = '');
+        const ws = XLSX.utils.aoa_to_sheet(data); const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "最新名单"); XLSX.writeFile(wb, `平安会务名单_修改版.xlsx`);
+    }
+
+    function exportImage() {
+        if(/Android|webOS|iPhone|iPod|BlackBerry/i.test(navigator.userAgent)) {
+            alert("由于4K图片处理量巨大，建议在电脑端进行图片导出操作。");
+        }
+        const area = document.getElementById('exportArea');
+        const shadows = document.querySelectorAll('.table-surface, .seat-tag');
+        const original = [];
+        shadows.forEach((el, i) => { original[i] = el.style.boxShadow; el.style.boxShadow = 'none'; });
+        document.querySelectorAll('.seat-delete').forEach(b => b.style.display = 'none');
+        
+        html2canvas(area, { 
+            scale: 4, // 4K 超高清导出
+            useCORS: true, 
+            backgroundColor: "#ffffff",
+            dpi: 300
+        }).then(canvas => {
+            const link = document.createElement('a'); link.download = `平安会务4K高清排座图.png`;
+            link.href = canvas.toDataURL("image/png", 1.0); link.click();
+            shadows.forEach((el, i) => el.style.boxShadow = original[i]);
+            document.querySelectorAll('.seat-delete').forEach(b => b.style.display = '');
         });
     }
 
     function downloadTemplate() {
-        const data = [["姓名","桌号","座位号","职位"],["许美红",1,1,"主任"],["黄建贞",1,2,"总经理"]];
-        const ws = XLSX.utils.aoa_to_sheet(data);
         const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "模板");
-        XLSX.writeFile(wb, "排座名单模板.xlsx");
-    }
-</script>
-
-</body>
-</html>
+        const data = [["姓名", "桌号", "座位号", "职位"], ["唐芳(示例)", 1, 1, "总经理"], ["王西荣(示例)", 2, 1, ""]];
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data), "名单填写页");
+        const instruct = [
+            ["平安会务排座 - 填表说明图例"], [""],
+            ["1. 桌号：1号居中，奇左偶右。系统自动避讳4（显示为3A）。"],
+            ["2. 座位：1号
